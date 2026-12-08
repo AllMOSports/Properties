@@ -1,0 +1,21 @@
+{
+  "listings": {
+    "State-Highway-E,-Oak-Ridge,-MO-63769": {
+      "acres": 40.0,
+      "address": "State Highway E, Oak Ridge, MO 63769",
+      "agent": "Tina Mcmahon",
+      "agent_phone": "5732438811",
+      "baths": null,
+      "beds": 0,
+      "days_on_market": 428,
+      "listed": "2025-10-07",
+      "mls": "25068155",
+      "office": "Premier Farm Realty Group Llc",
+      "price": 429000,
+      "sqft": null,
+      "type": "Land",
+      "year_built": null
+    }
+  },
+  "updated": "2026-12-08T15:29:18+00:00"
+}
