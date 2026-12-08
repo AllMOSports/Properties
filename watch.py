@@ -15,6 +15,7 @@ Env vars (set as GitHub Actions secrets):
 
 import html
 import json
+import math
 import os
 import smtplib
 import sys
@@ -46,7 +47,9 @@ def fetch_listings(cfg, api_key):
     """
     min_lot_sqft = int(cfg["min_acres"] * SQFT_PER_ACRE)
     params = {
-        "zipCode": cfg["zip_code"],
+        "latitude": cfg["center_lat"],
+        "longitude": cfg["center_lon"],
+        "radius": cfg["radius_miles"],
         "propertyType": "|".join(cfg["property_types"]),
         "price": f'{cfg["price_min"]}:{cfg["price_max"]}',
         "lotSize": f"{min_lot_sqft}:*",
@@ -58,7 +61,21 @@ def fetch_listings(cfg, api_key):
         url, headers={"X-Api-Key": api_key, "Accept": "application/json"}
     )
     with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read())
+        data = json.loads(resp.read())
+    if len(data) >= params["limit"]:
+        print("WARNING: hit the 500-listing cap; some listings may be missing. "
+              "Narrow the radius or criteria.")
+    return data
+
+
+def miles_from_center(listing, cfg):
+    lat, lon = listing.get("latitude"), listing.get("longitude")
+    if lat is None or lon is None:
+        return None
+    p1, p2 = math.radians(cfg["center_lat"]), math.radians(lat)
+    dp, dl = p2 - p1, math.radians(lon - cfg["center_lon"])
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(3958.8 * 2 * math.asin(math.sqrt(a)), 1)
 
 
 def matches(listing, cfg):
@@ -69,7 +86,7 @@ def matches(listing, cfg):
     return beds >= cfg["house_min_beds"] and baths >= cfg["house_min_baths"]
 
 
-def summarize(listing):
+def summarize(listing, cfg):
     lot = listing.get("lotSize")
     return {
         "address": listing.get("formattedAddress", "Unknown address"),
@@ -80,6 +97,7 @@ def summarize(listing):
         "sqft": listing.get("squareFootage"),
         "acres": round(lot / SQFT_PER_ACRE, 2) if lot else None,
         "year_built": listing.get("yearBuilt"),
+        "miles": miles_from_center(listing, cfg),
         "listed": (listing.get("listedDate") or "")[:10],
         "days_on_market": listing.get("daysOnMarket"),
         "mls": listing.get("mlsNumber"),
@@ -132,6 +150,7 @@ def card(item, extra=""):
       <div style="font-size:18px;font-weight:bold">{money(item["price"])} {extra}</div>
       <div><a href="{zillow_link(item["address"])}">{a}</a></div>
       <div style="color:#555">{specs}</div>
+      {f'<div style="color:#555">{item["miles"]} mi from Oak Ridge</div>' if item.get("miles") is not None else ""}
       <div style="color:#777;font-size:13px">Listed {item["listed"] or "?"}
         {f'· MLS {html.escape(str(item["mls"]))}' if item["mls"] else ""}</div>
       {f'<div style="color:#777;font-size:13px">{agent}</div>' if agent else ""}
@@ -139,7 +158,7 @@ def card(item, extra=""):
 
 
 def build_email(new, changed, gone, total, cfg, first_run):
-    parts = [f'<h2>Property watch: {cfg["zip_code"]}</h2>']
+    parts = [f'<h2>Property watch: {html.escape(cfg["area_name"])}</h2>']
     parts.append(
         f'<p style="color:#555">{total} active listings match your criteria '
         f'({money(cfg["price_min"])}–{money(cfg["price_max"])}, {cfg["min_acres"]}+ acres, '
@@ -205,7 +224,7 @@ def main():
     previous = (seen or {}).get("listings", {})
 
     raw = fetch_listings(cfg, os.environ["RENTCAST_API_KEY"])
-    current = {l["id"]: summarize(l) for l in raw if l.get("id") and matches(l, cfg)}
+    current = {l["id"]: summarize(l, cfg) for l in raw if l.get("id") and matches(l, cfg)}
     new, changed, gone = diff(current, previous)
     print(f"{len(raw)} from API, {len(current)} match; "
           f"{len(new)} new, {len(changed)} price changes, {len(gone)} gone")
@@ -215,7 +234,7 @@ def main():
         if new: bits.append(f"{len(new)} new")
         if changed: bits.append(f"{len(changed)} price change{'s' * (len(changed) != 1)}")
         if gone: bits.append(f"{len(gone)} off market")
-        subject = f'Property watch {cfg["zip_code"]}: ' + (", ".join(bits) or "no changes")
+        subject = 'Property watch: ' + (", ".join(bits) or "no changes")
         send_email(subject, build_email(new, changed, gone, len(current), cfg, first_run))
         print("Email sent:", subject)
 
