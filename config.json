@@ -1,5 +1,8 @@
 {
-  "zip_code": "63769",
+  "area_name": "20 mi of Oak Ridge (63769)",
+  "center_lat": 37.5231,
+  "center_lon": -89.7420,
+  "radius_miles": 20,
   "property_types": [
     "Single Family",
     "Land"
