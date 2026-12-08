@@ -1,0 +1,40 @@
+name: Nightly property watch
+
+on:
+  schedule:
+    # 11:17 UTC = 5:17 AM Central (CST) / 6:17 AM (CDT). GitHub cron is UTC.
+    - cron: "17 11 * * *"
+  workflow_dispatch: {}   # adds a "Run workflow" button for manual runs
+
+permissions:
+  contents: write         # lets the job commit seen.json back to the repo
+
+concurrency:
+  group: property-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check listings and email changes
+        env:
+          RENTCAST_API_KEY: ${{ secrets.RENTCAST_API_KEY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: python watch.py
+
+      - name: Save state
+        run: |
+          git config user.name "property-watch-bot"
+          git config user.email "property-watch-bot@users.noreply.github.com"
+          git add seen.json
+          git diff --cached --quiet || git commit -m "Update seen listings $(date -u +%F)"
+          git push
