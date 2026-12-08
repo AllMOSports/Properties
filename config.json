@@ -1,0 +1,10 @@
+{
+  "zip_code": "63775",
+  "property_types": ["Single Family", "Land"],
+  "price_min": 250000,
+  "price_max": 750000,
+  "min_acres": 3,
+  "house_min_beds": 4,
+  "house_min_baths": 2,
+  "email_when_nothing_changed": false
+}
