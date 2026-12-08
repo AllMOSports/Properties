@@ -1,6 +1,6 @@
-# Property Watch: 20 miles around Oak Ridge (63769)
+# Property Watch: 25 miles around Oak Ridge (63769)
  
-Every morning around 5 AM Central, this checks active listings within 20 miles of Oak Ridge (ZIP 63769) and emails you what changed:
+Every morning around 5 AM Central, this checks active listings within 25 miles of Oak Ridge (ZIP 63769) and emails you what changed:
 - **New listings**
 - **Price changes** (drops in green, increases in red)
 - **No longer listed** (sold, under contract, delisted, or priced out of range)
@@ -8,7 +8,7 @@ Every morning around 5 AM Central, this checks active listings within 20 miles o
 If nothing changed, no email is sent. Change `email_when_nothing_changed` in `config.json` to get one anyway.
  
 **Criteria** (edit in `config.json`):
-- Within 20 miles of Oak Ridge, MO (37.5231, -89.7420)
+- Within 25 miles of Oak Ridge, MO (37.5231, -89.7420)
 - Single-family houses and land
 - $250,000–$750,000
 - 3+ acres
