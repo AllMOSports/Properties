@@ -183,7 +183,22 @@ def send_email(subject, body_html):
         s.sendmail(user, to, msg.as_string())
 
 
+REQUIRED_SECRETS = ["RENTCAST_API_KEY", "SMTP_USER", "SMTP_PASSWORD", "EMAIL_TO"]
+
+
+def check_secrets():
+    """Fail before spending an API request if a secret is missing or blank."""
+    missing = [n for n in REQUIRED_SECRETS if not os.environ.get(n, "").strip()]
+    if missing:
+        sys.exit(
+            "Missing or empty secret(s): " + ", ".join(missing) + ". Add them under "
+            "Settings > Secrets and variables > Actions > Repository secrets, "
+            "spelled exactly as shown."
+        )
+
+
 def main():
+    check_secrets()
     cfg = load_json(CONFIG_PATH, {})
     seen = load_json(SEEN_PATH, None)
     first_run = seen is None
