@@ -15,7 +15,7 @@ If nothing changed, no email is sent. Change `email_when_nothing_changed` in `co
 
 ## Setup (about 10 minutes)
 
-1. **Create a private GitHub repo** (e.g. `property-watch`) and upload these files, keeping `.github/workflows/property-watch.yml` at that path.
+1. **Create a public GitHub repo** (e.g. `property-watch`) and upload these files, keeping `.github/workflows/property-watch.yml` at that path. Before you do, read "What's public" below.
 2. **Get a RentCast API key.** Sign up at https://app.rentcast.io/app/api and pick the free Developer plan (50 requests/month). The script makes 1 request a night, about 31 a month. RentCast asks for a card on file for overages, so don't run it manually more than about 15 extra times a month.
 3. **Get a Gmail app password.** Go to Google Account → Security → 2-Step Verification (must be on) → App passwords, and create one named "property-watch". You'll get a 16-character code.
 4. **Add repo secrets.** Go to Settings → Secrets and variables → Actions → New repository secret:
@@ -29,7 +29,26 @@ If nothing changed, no email is sent. Change `email_when_nothing_changed` in `co
 
 5. **Run it once.** Go to the Actions tab → "Nightly property watch" → Run workflow. The first email lists everything currently on the market as your baseline. After that you only get changes.
 
+## What's public
+
+This repo is public, so anyone can read every file in it and its full commit history.
+
+| Item | Visible? |
+|---|---|
+| Secrets (RentCast key, Gmail app password, `EMAIL_TO`) | **No.** Encrypted, never shown in files or logs. Forks can't access them. |
+| `config.json` (ZIP, price range, acreage, beds and baths) | Yes |
+| `seen.json` (the listings being tracked, prices and agent names) | Yes. The listing data itself is already public MLS data. |
+| Workflow run logs (counts like "12 match; 1 new") | Yes |
+| Your name or email in commits | Only on commits you make yourself. The nightly bot commits use a noreply address. |
+
+Only people with write access (just you) can press "Run workflow," so strangers can't use up your RentCast requests.
+
+**Keep it active:** GitHub turns off scheduled workflows on public repos after 60 days with no repo activity. The nightly `seen.json` commit counts as activity, so this keeps running on its own. If you ever get an email saying the workflow was disabled, re-enable it from the Actions tab.
+
+**Never commit** an API key, a password or a `.env` file. Credentials go in secrets only.
+
 ## Notes
+- **Actions minutes:** unlimited and free on public repos.
 - **Links:** RentCast doesn't provide listing URLs, so each address links to a Zillow address search.
 - **Lot size:** the lot-size filter runs on RentCast's side. Listings with no lot size recorded won't come through.
 - **Widening the search:** to go beyond the ZIP (e.g. a 15-mile radius around Perryville), ask Claude to switch the query to `latitude`/`longitude` + `radius`. It still uses 1 request a night.
