@@ -25,12 +25,14 @@ from datetime import datetime, timezone
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 CONFIG_PATH = HERE / "config.json"
 SEEN_PATH = HERE / "seen.json"
 API_URL = "https://api.rentcast.io/v1/listings/sale"
 SQFT_PER_ACRE = 43560
+LOCAL_TZ = ZoneInfo("America/Chicago")
 
 
 def load_json(path, default):
@@ -216,10 +218,25 @@ def check_secrets():
         )
 
 
+def already_ran_today(seen):
+    """True if a previous run already checked listings today (Central time)."""
+    if not seen or not seen.get("updated"):
+        return False
+    last = datetime.fromisoformat(seen["updated"]).astimezone(LOCAL_TZ).date()
+    return last == datetime.now(LOCAL_TZ).date()
+
+
 def main():
     check_secrets()
     cfg = load_json(CONFIG_PATH, {})
     seen = load_json(SEEN_PATH, None)
+
+    # The workflow is scheduled several times a day as a backup, because GitHub
+    # sometimes delays or skips scheduled runs. Only the first one that runs each
+    # day calls RentCast; manual "Run workflow" clicks always run.
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and already_ran_today(seen):
+        print("Already checked today; skipping (no API request used).")
+        return
     first_run = seen is None
     previous = (seen or {}).get("listings", {})
 
@@ -234,7 +251,7 @@ def main():
         if new: bits.append(f"{len(new)} new")
         if changed: bits.append(f"{len(changed)} price change{'s' * (len(changed) != 1)}")
         if gone: bits.append(f"{len(gone)} off market")
-        subject = 'Property watch: ' + (", ".join(bits) or "no changes")
+        subject = 'Property watch: ' + (", ".join(bits) or f"no changes ({len(current)} tracked)")
         send_email(subject, build_email(new, changed, gone, len(current), cfg, first_run))
         print("Email sent:", subject)
 
