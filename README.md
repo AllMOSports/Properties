@@ -1,11 +1,13 @@
 # Property Watch: 25 miles around Oak Ridge (63769)
  
-Every morning around 5 AM Central, this checks active listings within 25 miles of Oak Ridge (ZIP 63769) and emails you what changed:
+Every morning (first try around 5 AM Central, with backup tries at 9 AM and 1 PM), this checks active listings within 25 miles of Oak Ridge (ZIP 63769) and emails you what changed:
 - **New listings**
 - **Price changes** (drops in green, increases in red)
 - **No longer listed** (sold, under contract, delisted, or priced out of range)
  
-If nothing changed, no email is sent. Change `email_when_nothing_changed` in `config.json` to get one anyway.
+If nothing changed, you still get a short "no changes (N tracked)" email so you know it ran. Set `email_when_nothing_changed` to `false` in `config.json` to turn that off.
+ 
+**Why 3 tries a day:** GitHub sometimes delays scheduled runs by hours or skips them. The first try that actually runs does the check; later tries that day see it's done and stop without using a RentCast request. Manual "Run workflow" clicks always do a full check (and use a request).
  
 **Criteria** (edit in `config.json`):
 - Within 25 miles of Oak Ridge, MO (37.5231, -89.7420)
@@ -54,4 +56,3 @@ Only people with write access (just you) can press "Run workflow," so strangers 
 - **Lot size:** the lot-size filter runs on RentCast's side. Listings with no lot size recorded won't come through.
 - **Changing the area:** edit `radius_miles` (max 100) or move `center_lat`/`center_lon` in `config.json`. It's still 1 request a night either way. Distance in the email is measured from the center point.
 - **Other email providers:** set `SMTP_HOST` / `SMTP_PORT` secrets and add them to the workflow `env`. Defaults are Gmail SSL on port 465.
- 
