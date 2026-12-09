@@ -1,5 +1,5 @@
 {
-  "area_name": "20 mi of Oak Ridge (63769)",
+  "area_name": "25 mi of Oak Ridge (63769)",
   "center_lat": 37.5231,
   "center_lon": -89.7420,
   "radius_miles": 25,
@@ -12,5 +12,5 @@
   "min_acres": 3,
   "house_min_beds": 4,
   "house_min_baths": 2,
-  "email_when_nothing_changed": false
+  "email_when_nothing_changed": true
 }
